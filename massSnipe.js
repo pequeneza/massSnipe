@@ -139,25 +139,34 @@ function fnCalculateBackTime() {
     /*var arrivalTime = new Date(win.$("#arrival_time").attr("value").split(":").slice(0,3).join(":"));
     var target = win.$("#snipe_coord").attr("value");*/
     for (let i = 0; i < currentFields; i++) {
-        var arrivalInput = document.getElementById("arrival_time" + (i+1)).value;
-		var timeParts = arrivalInput.split(":").slice(0, 3).map(Number);
-		var now = new Date();
-		var arrivalTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), timeParts[0] || 0, timeParts[1] || 0, timeParts[2] || 0);
-        var target = document.getElementById("snipe_coord" +  (i+1)).value.match(/\d+\|\d+/)[0];
-        var sigilPercentage=document.getElementById("sigil" +  (i+1)).value;
-        var serverTimeHtml = win.$("#serverTime").html() || "00:00:00";
-		var serverDateHtml = win.$("#serverDate").html() || "";
-		var timeMatches = serverTimeHtml.match(/\d+/g) || ["0", "0", "0"];
-		var dateMatches = serverDateHtml.match(/\d+/g) || [];
-		var serverStr;
-		if (dateMatches.length >= 3) {
-		  serverStr = dateMatches[1] + "/" + dateMatches[0] + "/" + dateMatches[2] + " " + timeMatches.slice(0,3).join(":");
+        // --- Robust server time parsing ---
+		var serverTimeStr = win.$("#serverTime").html() || "00:00:00";
+		var serverDateStr = win.$("#serverDate").html() || "";
+		
+		var timeParts = (serverTimeStr.match(/\d+/g) || ["0","0","0"]).slice(0,3);
+		var dateParts = serverDateStr.match(/\d+/g) || [];
+		
+		// Default to browser today if date missing
+		var year, month, day;
+		if (dateParts.length >= 3) {
+		    // Assume DD/MM/YYYY or DD.MM.YYYY or DD-MM-YYYY
+		    day   = dateParts[0];
+		    month = dateParts[1];
+		    year  = dateParts[2].length === 2 ? "20" + dateParts[2] : dateParts[2];
 		} else {
-		  // Fallback: browser's current date + server time (handles missing #serverDate)
-		  var now = new Date();
-		  serverStr = (now.getMonth() + 1) + "/" + now.getDate() + "/" + now.getFullYear() + " " + timeMatches.slice(0,3).join(":");
+		    var now = new Date();
+		    day   = now.getDate();
+		    month = now.getMonth() + 1;
+		    year  = now.getFullYear();
 		}
-		serverTime = new Date(serverStr);
+		
+		// Build MM/DD/YYYY string (what new Date() expects in most locales)
+		var dateForJS = month.toString().padStart(2,'0') + "/" +
+		                day.toString().padStart(2,'0')   + "/" +
+		                year;
+		
+		// Final server time object
+		var serverTime = new Date(dateForJS + " " + timeParts.join(":"));
         var output = [];
         var ii, troop_count, source, launchTime;
         var units = fnExtractUnits();
